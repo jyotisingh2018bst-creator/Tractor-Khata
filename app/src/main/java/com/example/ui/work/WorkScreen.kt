@@ -244,32 +244,53 @@ fun AddWorkRecordDialog(
                     }
                 }
                 item {
-                    if (isBighaBased) {
+                    OutlinedTextField(
+                        value = bighaStr,
+                        onValueChange = { bighaStr = it },
+                        label = { Text("Land Area (Bigha)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+                }
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
-                            value = bighaStr,
-                            onValueChange = { bighaStr = it },
-                            label = { Text("Land in Bigha") },
-                            modifier = Modifier.fillMaxWidth(),
+                            value = hoursStr,
+                            onValueChange = { hoursStr = it },
+                            label = { Text("Hours") },
+                            modifier = Modifier.weight(1f),
                             singleLine = true
                         )
-                    } else {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(value = hoursStr, onValueChange = { hoursStr = it }, label = { Text("Hours") }, modifier = Modifier.weight(1f), singleLine = true)
-                            OutlinedTextField(value = minutesStr, onValueChange = { minutesStr = it }, label = { Text("Minutes") }, modifier = Modifier.weight(1f), singleLine = true)
-                        }
+                        OutlinedTextField(
+                            value = minutesStr,
+                            onValueChange = { minutesStr = it },
+                            label = { Text("Minutes") },
+                            modifier = Modifier.weight(1f),
+                            singleLine = true
+                        )
                     }
                 }
                 item {
                     OutlinedTextField(
                         value = rateStr,
                         onValueChange = { rateStr = it },
-                        label = { Text("Rate (₹) - Editable") },
+                        label = { Text("Rate (₹) - Customizable") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
                     )
                 }
                 item {
-                    Text("Calculated Bill: ₹$billAmount", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, fontSize = 16.sp)
+                    val bighaVal = bighaStr.toDoubleOrNull() ?: 0.0
+                    val rateVal = rateStr.toDoubleOrNull() ?: 0.0
+                    val hoursVal = hoursStr.toIntOrNull() ?: 0
+                    val minsVal = minutesStr.toIntOrNull() ?: 0
+                    val totalCalcBill = if (bighaVal > 0) bighaVal * rateVal else (hoursVal + minsVal / 60.0) * rateVal
+                    Text(
+                        "Total Calculated Bill: ₹${String.format(Locale.getDefault(), "%.2f", totalCalcBill)}",
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 16.sp
+                    )
                 }
             }
         },
