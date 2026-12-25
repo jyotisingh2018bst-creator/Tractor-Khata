@@ -12,10 +12,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.example.data.*
 import com.example.ui.main.MainViewModel
 import kotlinx.coroutines.delay
-import java.text.SimpleDateFormat
 import java.util.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -173,14 +174,19 @@ fun AddWorkRecordDialog(
     var selectedFarmer by remember { mutableStateOf(farmers.firstOrNull()) }
     var selectedTractor by remember { mutableStateOf(tractors.firstOrNull()) }
     var selectedDriver by remember { mutableStateOf(drivers.firstOrNull()) }
-    var workType by remember { mutableStateOf("Ploughing") }
+    var workType by remember { mutableStateOf("Rotavator") }
+    
+    var rateStr by remember { mutableStateOf(WORK_TYPE_RATES[workType]?.toString() ?: "1200") }
     var hoursStr by remember { mutableStateOf("1") }
     var minutesStr by remember { mutableStateOf("0") }
-    var bighaStr by remember { mutableStateOf("0") }
-    var rateStr by remember { mutableStateOf(settings?.defaultHourlyRate?.toString() ?: "500") }
-    var notes by remember { mutableStateOf("") }
+    var bighaStr by remember { mutableStateOf("1") }
 
-    val isBighaBased = workType == "Rotavator" || workType == "Ploughing (Bigha)"
+    // When workType changes, update rate automatically unless user customized it
+    LaunchedEffect(workType) {
+        rateStr = WORK_TYPE_RATES[workType]?.toString() ?: "500"
+    }
+
+    val isBighaBased = workType in listOf("Rotavator", "Cultivator", "Harrow", "Plough")
     val rate = rateStr.toDoubleOrNull() ?: 0.0
     val hours = hoursStr.toIntOrNull() ?: 0
     val minutes = minutesStr.toIntOrNull() ?: 0
@@ -196,46 +202,75 @@ fun AddWorkRecordDialog(
         onDismissRequest = onDismiss,
         title = { Text("Add Manual Work Record") },
         text = {
-            Column(
+            LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(400.dp),
+                    .height(420.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                // Farmer selector dropdown simplified as text or choices
-                Text("Farmer: ${selectedFarmer?.name ?: "Select Farmer"}", fontWeight = FontWeight.Bold)
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    farmers.take(3).forEach { farmer ->
-                        FilterChip(
-                            selected = selectedFarmer?.id == farmer.id,
-                            onClick = { selectedFarmer = farmer },
-                            label = { Text(farmer.name) }
+                item {
+                    Text("Select Farmer:", fontWeight = FontWeight.Bold)
+                }
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        farmers.take(4).forEach { farmer ->
+                            FilterChip(
+                                selected = selectedFarmer?.id == farmer.id,
+                                onClick = { selectedFarmer = farmer },
+                                label = { Text(farmer.name) }
+                            )
+                        }
+                    }
+                }
+                item {
+                    Text("Work Type & Default Rates:")
+                }
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        WORK_TYPE_RATES.keys.chunked(2).forEach { rowTypes ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                rowTypes.forEach { type ->
+                                    FilterChip(
+                                        selected = workType == type,
+                                        onClick = { workType = type },
+                                        label = { Text("$type (₹${WORK_TYPE_RATES[type]})") }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                item {
+                    if (isBighaBased) {
+                        OutlinedTextField(
+                            value = bighaStr,
+                            onValueChange = { bighaStr = it },
+                            label = { Text("Land in Bigha") },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true
                         )
+                    } else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(value = hoursStr, onValueChange = { hoursStr = it }, label = { Text("Hours") }, modifier = Modifier.weight(1f), singleLine = true)
+                            OutlinedTextField(value = minutesStr, onValueChange = { minutesStr = it }, label = { Text("Minutes") }, modifier = Modifier.weight(1f), singleLine = true)
+                        }
                     }
                 }
-
-                Text("Work Type:")
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf("Ploughing", "Rotavator", "Trolley", "Other").forEach { type ->
-                        FilterChip(
-                            selected = workType == type,
-                            onClick = { workType = type },
-                            label = { Text(type) }
-                        )
-                    }
+                item {
+                    OutlinedTextField(
+                        value = rateStr,
+                        onValueChange = { rateStr = it },
+                        label = { Text("Rate (₹) - Editable") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
                 }
-
-                if (isBighaBased) {
-                    OutlinedTextField(value = bighaStr, onValueChange = { bighaStr = it }, label = { Text("Land in Bigha") }, singleLine = true)
-                } else {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(value = hoursStr, onValueChange = { hoursStr = it }, label = { Text("Hours") }, modifier = Modifier.weight(1f), singleLine = true)
-                        OutlinedTextField(value = minutesStr, onValueChange = { minutesStr = it }, label = { Text("Minutes") }, modifier = Modifier.weight(1f), singleLine = true)
-                    }
+                item {
+                    Text("Calculated Bill: ₹$billAmount", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, fontSize = 16.sp)
                 }
-
-                OutlinedTextField(value = rateStr, onValueChange = { rateStr = it }, label = { Text("Rate (₹)") }, singleLine = true)
-                Text("Calculated Bill: ₹$billAmount", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             }
         },
         confirmButton = {
@@ -247,23 +282,23 @@ fun AddWorkRecordDialog(
                                 farmerId = selectedFarmer!!.id,
                                 farmerName = selectedFarmer!!.name,
                                 tractorId = selectedTractor?.id ?: "",
-                                tractorName = selectedTractor?.modelName ?: "",
+                                tractorName = selectedTractor?.modelName ?: "Tractor 1",
                                 driverId = selectedDriver?.id ?: "",
-                                driverName = selectedDriver?.name ?: "",
+                                driverName = selectedDriver?.name ?: "Driver",
                                 workType = workType,
                                 hours = hours,
                                 minutes = minutes,
                                 bigha = bigha,
                                 rate = rate,
                                 billAmount = billAmount,
-                                notes = notes
+                                notes = "Added via Work Menu"
                             )
                         )
                     }
                 },
                 enabled = selectedFarmer != null
             ) {
-                Text("Save Work")
+                Text("Save Work & Update Hisab")
             }
         },
         dismissButton = {
@@ -283,9 +318,11 @@ fun WorkTimerDialog(
 ) {
     var selectedFarmer by remember { mutableStateOf(farmers.firstOrNull()) }
     var selectedTractor by remember { mutableStateOf(tractors.firstOrNull()) }
-    var workType by remember { mutableStateOf("Ploughing") }
+    var workType by remember { mutableStateOf("Plough") }
+    var rateStr by remember { mutableStateOf(WORK_TYPE_RATES["Plough"]?.toString() ?: "1100") }
     var secondsElapsed by remember { mutableStateOf(0) }
     var isRunning by remember { mutableStateOf(false) }
+    var showQrPayment by remember { mutableStateOf(false) }
 
     LaunchedEffect(isRunning) {
         while (isRunning) {
@@ -297,75 +334,98 @@ fun WorkTimerDialog(
     val hours = secondsElapsed / 3600
     val minutes = (secondsElapsed % 3600) / 60
     val seconds = secondsElapsed % 60
-    val rate = settings?.defaultHourlyRate ?: 500.0
+    val rate = rateStr.toDoubleOrNull() ?: 1100.0
     val billAmount = (hours + minutes / 60.0 + seconds / 3600.0) * rate
+
+    val upiId = settings?.upiId ?: "tractorbook@upi"
+    val qrUrl = "https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=upi://pay?pa=$upiId&pn=TractorBook&am=$billAmount&cu=INR"
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Live Work Timer") },
+        title = { Text(if (showQrPayment) "Scan QR to Pay" else "Live Work Timer") },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Text("Farmer: ${selectedFarmer?.name ?: "Select Farmer"}", fontWeight = FontWeight.Bold)
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    farmers.take(3).forEach { farmer ->
-                        FilterChip(
-                            selected = selectedFarmer?.id == farmer.id,
-                            onClick = { selectedFarmer = farmer },
-                            label = { Text(farmer.name) }
-                        )
-                    }
-                }
-
-                Text(
-                    text = String.format(Locale.getDefault(), "%02d:%02d:%02d", hours, minutes, seconds),
-                    style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.primary
-                )
-
-                Text("Estimated Bill: ₹${String.format(Locale.getDefault(), "%.2f", billAmount)}")
-
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (!isRunning) {
-                        Button(onClick = { isRunning = true }) {
-                            Icon(Icons.Default.PlayArrow, contentDescription = null)
-                            Text("Start")
-                        }
-                    } else {
-                        Button(onClick = { isRunning = false }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) {
-                            Icon(Icons.Default.Pause, contentDescription = null)
-                            Text("Pause")
+                if (!showQrPayment) {
+                    Text("Farmer: ${selectedFarmer?.name ?: "Select Farmer"}", fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        farmers.take(3).forEach { farmer ->
+                            FilterChip(
+                                selected = selectedFarmer?.id == farmer.id,
+                                onClick = { selectedFarmer = farmer },
+                                label = { Text(farmer.name) }
+                            )
                         }
                     }
+
+                    Text(
+                        text = String.format(Locale.getDefault(), "%02d:%02d:%02d", hours, minutes, seconds),
+                        style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.primary
+                    )
+
+                    Text("Calculated Bill: ₹${String.format(Locale.getDefault(), "%.2f", billAmount)}", fontWeight = FontWeight.Bold)
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (!isRunning) {
+                            Button(onClick = { isRunning = true }) {
+                                Icon(Icons.Default.PlayArrow, contentDescription = null)
+                                Text("Start")
+                            }
+                        } else {
+                            Button(onClick = { isRunning = false }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) {
+                                Icon(Icons.Default.Pause, contentDescription = null)
+                                Text("Stop / Pause")
+                            }
+                        }
+                    }
+                } else {
+                    // QR Payment view
+                    Text("Amount to Pay: ₹${String.format(Locale.getDefault(), "%.2f", billAmount)}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    AsyncImage(
+                        model = qrUrl,
+                        contentDescription = "UPI QR Code",
+                        modifier = Modifier.size(200.dp)
+                    )
+                    Text("Scan with Google Pay, PhonePe or Paytm", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         },
         confirmButton = {
-            Button(
-                onClick = {
-                    if (selectedFarmer != null && secondsElapsed > 0) {
-                        onSave(
-                            WorkRecord(
-                                farmerId = selectedFarmer!!.id,
-                                farmerName = selectedFarmer!!.name,
-                                tractorId = selectedTractor?.id ?: "",
-                                tractorName = selectedTractor?.modelName ?: "",
-                                workType = workType,
-                                hours = hours,
-                                minutes = minutes + if (seconds > 30) 1 else 0,
-                                rate = rate,
-                                billAmount = billAmount,
-                                notes = "Recorded via Live Timer"
-                            )
-                        )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (!showQrPayment && secondsElapsed > 0 && !isRunning) {
+                    Button(onClick = { showQrPayment = true }) {
+                        Icon(Icons.Default.QrCode, contentDescription = null)
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Show QR")
                     }
-                },
-                enabled = selectedFarmer != null && secondsElapsed > 0 && !isRunning
-            ) {
-                Text("Save Timer Work")
+                }
+                Button(
+                    onClick = {
+                        if (selectedFarmer != null && secondsElapsed > 0) {
+                            onSave(
+                                WorkRecord(
+                                    farmerId = selectedFarmer!!.id,
+                                    farmerName = selectedFarmer!!.name,
+                                    tractorId = selectedTractor?.id ?: "",
+                                    tractorName = selectedTractor?.modelName ?: "Tractor",
+                                    workType = workType,
+                                    hours = hours,
+                                    minutes = minutes + if (seconds > 30) 1 else 0,
+                                    rate = rate,
+                                    billAmount = billAmount,
+                                    notes = "Timer Work Saved to Hisab"
+                                )
+                            )
+                        }
+                    },
+                    enabled = selectedFarmer != null && secondsElapsed > 0 && !isRunning
+                ) {
+                    Text("Save to Hisab")
+                }
             }
         },
         dismissButton = {

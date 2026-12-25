@@ -20,7 +20,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
 
-    // Data flows scoped to current user
     val farmers: StateFlow<List<Farmer>> = _currentUser.flatMapLatest { user ->
         if (user != null) repository.observeFarmers(user.uid) else flowOf(emptyList())
     }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
@@ -53,20 +52,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _currentUser.value = FirebaseAuth.getInstance().currentUser
     }
 
-    fun setLoading(loading: Boolean) {
-        _isLoading.value = loading
-    }
-
-    fun setError(msg: String?) {
-        _errorMessage.value = msg
-    }
-
-    // --- Actions ---
     fun saveFarmer(farmer: Farmer, onSuccess: () -> Unit) {
         val user = _currentUser.value ?: return
         viewModelScope.launch {
             _isLoading.value = true
-            val fToSave = if (farmer.id.isBlank()) farmer.copy(userId = user.uid) else farmer
+            val fToSave = farmer.copy(userId = user.uid)
             val result = repository.saveFarmer(fToSave)
             _isLoading.value = false
             result.fold(
@@ -92,7 +82,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val user = _currentUser.value ?: return
         viewModelScope.launch {
             _isLoading.value = true
-            val tToSave = if (tractor.id.isBlank()) tractor.copy(userId = user.uid) else tractor
+            val tToSave = tractor.copy(userId = user.uid)
             val result = repository.saveTractor(tToSave)
             _isLoading.value = false
             result.fold(
@@ -118,7 +108,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val user = _currentUser.value ?: return
         viewModelScope.launch {
             _isLoading.value = true
-            val dToSave = if (driver.id.isBlank()) driver.copy(userId = user.uid) else driver
+            val dToSave = driver.copy(userId = user.uid)
             val result = repository.saveDriver(dToSave)
             _isLoading.value = false
             result.fold(
@@ -144,7 +134,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val user = _currentUser.value ?: return
         viewModelScope.launch {
             _isLoading.value = true
-            val rToSave = if (record.id.isBlank()) record.copy(userId = user.uid) else record
+            val rToSave = record.copy(userId = user.uid)
             val result = repository.saveWorkRecord(rToSave)
             _isLoading.value = false
             result.fold(
@@ -171,7 +161,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val user = _currentUser.value ?: return
         viewModelScope.launch {
             _isLoading.value = true
-            val pToSave = if (payment.id.isBlank()) payment.copy(userId = user.uid) else payment
+            val pToSave = payment.copy(userId = user.uid)
             val result = repository.savePayment(pToSave)
             _isLoading.value = false
             result.fold(
@@ -185,7 +175,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val user = _currentUser.value ?: return
         viewModelScope.launch {
             _isLoading.value = true
-            val eToSave = if (expense.id.isBlank()) expense.copy(userId = user.uid) else expense
+            val eToSave = expense.copy(userId = user.uid)
             val result = repository.saveExpense(eToSave)
             _isLoading.value = false
             result.fold(
@@ -199,7 +189,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val user = _currentUser.value ?: return
         viewModelScope.launch {
             _isLoading.value = true
-            val sToSave = if (settings.id.isBlank()) settings.copy(userId = user.uid) else settings
+            val sToSave = settings.copy(userId = user.uid)
             val result = repository.saveSettings(sToSave)
             _isLoading.value = false
             result.fold(
