@@ -1,0 +1,135 @@
+{
+  "entities": {
+    "User": {
+      "collection": "users",
+      "fields": {
+        "userId": "string",
+        "email": "string",
+        "displayName": "string",
+        "photoUrl": "string",
+        "createdAt": "timestamp",
+        "updatedAt": "timestamp"
+      }
+    },
+    "Farmer": {
+      "collection": "farmers",
+      "fields": {
+        "id": "string",
+        "userId": "string",
+        "name": "string",
+        "phone": "string",
+        "village": "string",
+        "totalHours": "number",
+        "totalMinutes": "number",
+        "totalBigha": "number",
+        "totalBill": "number",
+        "totalReceived": "number",
+        "createdAt": "timestamp",
+        "updatedAt": "timestamp"
+      }
+    },
+    "Tractor": {
+      "collection": "tractors",
+      "fields": {
+        "id": "string",
+        "userId": "string",
+        "registrationNumber": "string",
+        "modelName": "string",
+        "ownerName": "string",
+        "createdAt": "timestamp",
+        "updatedAt": "timestamp"
+      }
+    },
+    "Driver": {
+      "collection": "drivers",
+      "fields": {
+        "id": "string",
+        "userId": "string",
+        "name": "string",
+        "phone": "string",
+        "licenseNumber": "string",
+        "createdAt": "timestamp",
+        "updatedAt": "timestamp"
+      }
+    },
+    "WorkRecord": {
+      "collection": "work_records",
+      "fields": {
+        "id": "string",
+        "userId": "string",
+        "farmerId": "string",
+        "tractorId": "string",
+        "driverId": "string",
+        "workType": "string",
+        "hours": "number",
+        "minutes": "number",
+        "bigha": "number",
+        "rate": "number",
+        "billAmount": "number",
+        "date": "timestamp",
+        "notes": "string",
+        "createdAt": "timestamp",
+        "updatedAt": "timestamp"
+      }
+    },
+    "Payment": {
+      "collection": "payments",
+      "fields": {
+        "id": "string",
+        "userId": "string",
+        "farmerId": "string",
+        "workRecordId": "string",
+        "amount": "number",
+        "paymentMode": "string",
+        "transactionId": "string",
+        "date": "timestamp",
+        "notes": "string",
+        "createdAt": "timestamp",
+        "updatedAt": "timestamp"
+      }
+    },
+    "Expense": {
+      "collection": "expenses",
+      "fields": {
+        "id": "string",
+        "userId": "string",
+        "tractorId": "string",
+        "expenseType": "string",
+        "amount": "number",
+        "date": "timestamp",
+        "notes": "string",
+        "createdAt": "timestamp",
+        "updatedAt": "timestamp"
+      }
+    },
+    "Reminder": {
+      "collection": "reminders",
+      "fields": {
+        "id": "string",
+        "userId": "string",
+        "farmerId": "string",
+        "amount": "number",
+        "message": "string",
+        "sentDate": "timestamp",
+        "status": "string",
+        "createdAt": "timestamp",
+        "updatedAt": "timestamp"
+      }
+    },
+    "Settings": {
+      "collection": "settings",
+      "fields": {
+        "id": "string",
+        "userId": "string",
+        "defaultHourlyRate": "number",
+        "defaultBighaRate": "number",
+        "upiId": "string",
+        "qrCodeUrl": "string",
+        "themeMode": "string",
+        "language": "string",
+        "createdAt": "timestamp",
+        "updatedAt": "timestamp"
+      }
+    }
+  }
+}
